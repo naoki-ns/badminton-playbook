@@ -1,6 +1,6 @@
 ---
 name: daily-log
-description: バドミントンの練習記録(Good / Bad / Next Action)を対話形式で作成し、push してポートフォリオに反映する。「今日のバド」「練習記録」「日報」「Good Bad NA まとめて」など、その日の練習を記録したいときに使う。
+description: バドミントンの練習記録(Good / Bad / Next Action)を対話形式で作成し、PR を作ってポートフォリオに反映する(main への直接 push はしない)。「今日のバド」「練習記録」「日報」「Good Bad NA まとめて」など、その日の練習を記録したいときに使う。
 disable-model-invocation: false
 allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(date:*), Bash(node scripts/build-index.mjs), Bash(git status:*), Bash(git pull:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(git diff:*), Bash(git log:*)
 argument-hint: "[YYYY-MM-DD（省略時は今日）] [練習の内容を自由に書いてもよい]"
@@ -8,13 +8,14 @@ argument-hint: "[YYYY-MM-DD（省略時は今日）] [練習の内容を自由�
 
 # バドミントン練習記録の作成
 
-練習の話を聞き取り、`logs/<年>/<YYYY-MM-DD>.md` を作る。書いた内容は push 後に saito-hub.com の「バドミントン」タブ(日付別 / Good集 / Bad集 / NA集)にそのまま出るので、**書式を崩さないこと**が最優先。
+練習の話を聞き取り、`logs/<年>/<YYYY-MM-DD>.md` を作る。書いた内容は PR が main にマージされた後に saito-hub.com の「バドミントン」タブ(日付別 / Good集 / Bad集 / NA集)にそのまま出るので、**書式を崩さないこと**が最優先。
 
 ## 手順
 
 ### 1. 準備
 
-- `git pull` して最新にする(GitHub Actions が `data/logs.json` をコミットしていることがあるため)
+- 最新の `main` を取得し(GitHub Actions が `data/logs.json` をコミットしていることがあるため)、そこから作業ブランチを切る(例: `log/YYYY-MM-DD`。セッションで作業ブランチが指定されていればそれを使う)
+- **`main` には直接コミット・push しない**。反映は必ず PR 経由
 - 日付: `$ARGUMENTS` に `YYYY-MM-DD`(`YYYY/MM/DD` も可)があればそれ、なければ `date +%F` の今日
 - `templates/practice-log.md` を読む
 - 同じ日付のファイルが既にあれば読み、**上書きせず追記・修正する**(何を足すかユーザーに確認)
@@ -81,15 +82,20 @@ argument-hint: "[YYYY-MM-DD（省略時は今日）] [練習の内容を自由�
 ### 4. 確認と反映
 
 1. `node scripts/build-index.mjs` を実行し、`data/logs.json` の該当日の `good` / `bad` / `next_action` が意図どおりの件数・内容になっているか確認する(崩れていたら md を直して再実行)
-2. 作成した md の内容をユーザーに見せ、「この内容で push してサイトに反映しますか?」と確認する
-3. OK なら `logs/...md` と `data/logs.json` を一緒にコミットして `main` に push する
+2. 作成した md の内容をユーザーに見せ、「この内容で PR を作りますか?」と確認する
+3. OK なら `logs/...md` と `data/logs.json` を一緒に**作業ブランチに**コミットして push する
    - コミットメッセージ: `Add practice log YYYY-MM-DD`(追記なら `Update practice log YYYY-MM-DD`)
-   - `data/logs.json` も一緒にコミットしておくと、Actions 側で差分なしになり bot のコミットが増えない
-   - push が rejected されたら `git pull --rebase` してから再 push
-4. 完了報告: ファイルパスと、サイトの URL `https://saito-hub.com/#badminton/YYYY-MM-DD`(反映まで数分かかる旨)を伝える
+   - `data/logs.json` も一緒にコミットしておくと、マージ後に Actions 側で差分なしになり bot のコミットが増えない
+   - **`main` へは絶対に直接 push しない**。「main に push して」と言われても、このスキルでは PR を作る
+4. 作業ブランチから `main` 向けの PR を作る
+   - タイトル: コミットメッセージと同じ
+   - 本文: 日付と Good / Bad / Next Action の要約。PR テンプレートがあればその見出しに合わせる
+   - マージはユーザーが行う。Claude はマージしない
+5. 完了報告: ファイルパス、PR の URL、マージ後にサイト `https://saito-hub.com/#badminton/YYYY-MM-DD` に反映される旨(マージから数分かかる)を伝える
 
 ## 注意事項
 
 - 言語は日本語
 - ヒアリングは短く。ユーザーがもう話した内容は聞き直さない
-- push せずに終える場合は、ファイルが未コミットで残っていることを伝える
+- PR を作らずに終える場合は、ファイルが未コミット・未 push で残っていることを伝える
+- サイトへの反映は PR のマージ後。PR を作っただけではまだ反映されていないことを伝える
