@@ -71,8 +71,9 @@ export function parseLog(md) {
         if (section === null) {
             const meta = /^([^:：]+)[:：]\s*(.*)$/.exec(text);
             const value = meta ? meta[2].trim() : '';
-            // テンプレートの選択肢 (「😀 / 🙂 / …」) が残ったままのものは未記入扱い
-            if (meta && META_KEYS[meta[1].trim()] && !/\s\/\s/.test(value)) out[META_KEYS[meta[1].trim()]] = value;
+            // テンプレートの選択肢 (「😀 / 🙂 / 😐 / 😞」) が残ったままのものは未記入扱い
+            const isTemplateChoices = /^(?:😀|🙂|😐|😞)(?:\s*\/\s*(?:😀|🙂|😐|😞))+$/u.test(value);
+            if (meta && META_KEYS[meta[1].trim()] && !isTemplateChoices) out[META_KEYS[meta[1].trim()]] = value;
             continue;
         }
         if (section === 'other' || !text) continue;
